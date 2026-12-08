@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block page_title %}Patient Management{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-header">
+    <div>
+      <span class="card-title">Registered Patients</span>
+      <span class="badge badge-teal" style="margin-left: 8px;">{{ patients|length }} records</span>
+    </div>
+    {% if session.get('role') in ('Receptionist', 'Administrator') %}
+      <button class="btn btn-primary" onclick="openModal('addPatientModal')">+ Add Patient</button>
+    {% endif %}
+  </div>
+
+  <form method="get" action="{{ url_for('patients') }}" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+    <input type="text" name="search" value="{{ search }}" class="form-control" style="max-width: 260px;" placeholder="Search by name or Patient ID..." />
+    <select name="gender" class="form-control" style="max-width: 160px;">
+      <option value="">All Genders</option>
+      <option value="Male" {% if gender_filter == 'Male' %}selected{% endif %}>Male</option>
+      <option value="Female" {% if gender_filter == 'Female' %}selected{% endif %}>Female</option>
+      <option value="Other" {% if gender_filter == 'Other' %}selected{% endif %}>Other</option>
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or gender_filter %}
+      <a href="{{ url_for('patients') }}" class="btn btn-secondary">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Name</th>
+          <th>Age / Gender</th>
+          <th>Contact</th>
+          <th>Blood Group</th>
+          <th>Registered</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td><strong>{{ p.patient_id }}</strong></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="user-avatar" style="width:30px; height:30px; font-size:11px;">{{ p.name[:2]|upper }}</div>
+              <span>{{ p.name }}</span>
+            </div>
+          </td>
+          <td>{{ p.age }} yrs / {{ p.gender }}</td>
+          <td>{{ p.contact_number }}</td>
+          <td><span class="badge badge-teal">{{ p.blood_group }}</span></td>
+          <td>{{ p.registration_date }}</td>
+          <td style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm"
+              onclick="viewPatient('{{ p.patient_id }}', '{{ p.name|e }}', '{{ p.age }}', '{{ p.gender }}', '{{ p.contact_number|e }}', '{{ p.blood_group }}', '{{ p.address|e }}', '{{ p.registration_date }}', '{{ p.reason_for_visit|e }}')">
+              View
+            </button>
+            {% if session.get('role') in ('Receptionist', 'Administrator') %}
+            <button type="button" class="btn btn-secondary btn-sm"
+              onclick="editPatient('{{ p.patient_id }}', '{{ p.name|e }}', '{{ p.age }}', '{{ p.gender }}', '{{ p.contact_number|e }}', '{{ p.blood_group }}', '{{ p.address|e }}', '{{ p.reason_for_visit|e }}')">
+              Edit
+            </button>
+            <form method="post" action="{{ url_for('delete_patient', patient_id=p.patient_id) }}" onsubmit="return confirm('Delete demonstration record {{ p.patient_id }}?');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No patient records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Patient Modal -->
+<div class="modal-backdrop" id="addPatientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Register New Patient</h3>
+      <button class="modal-close" onclick="closeModal('addPatientModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('patients') }}">
+      <input type="hidden" name="action" value="add" />
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input type="text" name="name" class="form-control" required /></div>
+        <div class="form-group"><label>Age *</label><input type="number" name="age" min="0" max="120" class="form-control" required /></div>
+        <div class="form-group">
+          <label>Gender *</label>
+          <select name="gender" class="form-control" required>
+            <option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Contact Number *</label><input type="text" name="contact_number" class="form-control" required /></div>
+        <div class="form-group">
+          <label>Blood Group *</label>
+          <select name="blood_group" class="form-control" required>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Address *</label><input type="text" name="address" class="form-control" required /></div>
+      <div class="form-group"><label>Reason for Visit *</label><input type="text" name="reason_for_visit" class="form-control" required /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addPatientModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Register Patient</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Patient Modal -->
+<div class="modal-backdrop" id="editPatientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Edit Patient Record</h3>
+      <button class="modal-close" onclick="closeModal('editPatientModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('patients') }}">
+      <input type="hidden" name="action" value="edit" />
+      <input type="hidden" name="patient_id" id="editPid" />
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input type="text" name="name" id="editName" class="form-control" required /></div>
+        <div class="form-group"><label>Age *</label><input type="number" name="age" id="editAge" class="form-control" required /></div>
+        <div class="form-group">
+          <label>Gender *</label>
+          <select name="gender" id="editGender" class="form-control" required>
+            <option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Contact Number *</label><input type="text" name="contact_number" id="editContact" class="form-control" required /></div>
+        <div class="form-group"><label>Blood Group *</label><input type="text" name="blood_group" id="editBg" class="form-control" required /></div>
+      </div>
+      <div class="form-group"><label>Address *</label><input type="text" name="address" id="editAddress" class="form-control" required /></div>
+      <div class="form-group"><label>Reason for Visit *</label><input type="text" name="reason_for_visit" id="editReason" class="form-control" required /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editPatientModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Patient Modal -->
+<div class="modal-backdrop" id="viewPatientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title" id="viewTitle">Patient Details</h3>
+      <button class="modal-close" onclick="closeModal('viewPatientModal')">&times;</button>
+    </div>
+    <div id="viewBody" style="display:grid; gap:10px; font-size:13px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function viewPatient(id, name, age, gender, contact, bg, address, regDate, reason) {
+    document.getElementById('viewTitle').textContent = name + ' (' + id + ')';
+    document.getElementById('viewBody').innerHTML = `
+      <div><strong>Age / Gender:</strong> ${age} yrs / ${gender}</div>
+      <div><strong>Blood Group:</strong> ${bg}</div>
+      <div><strong>Contact:</strong> ${contact}</div>
+      <div><strong>Address:</strong> ${address}</div>
+      <div><strong>Registration Date:</strong> ${regDate}</div>
+      <div><strong>Reason for Visit:</strong> ${reason}</div>
+    `;
+    openModal('viewPatientModal');
+  }
+
+  function editPatient(id, name, age, gender, contact, bg, address, reason) {
+    document.getElementById('editPid').value = id;
+    document.getElementById('editName').value = name;
+    document.getElementById('editAge').value = age;
+    document.getElementById('editGender').value = gender;
+    document.getElementById('editContact').value = contact;
+    document.getElementById('editBg').value = bg;
+    document.getElementById('editAddress').value = address;
+    document.getElementById('editReason').value = reason;
+    openModal('editPatientModal');
+  }
+</script>
+{% endblock %}

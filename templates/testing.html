@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Development & Testing Status{% endblock %}
+{% block page_title %}Project Development and Testing Status{% endblock %}
+
+{% block content %}
+<div class="prototype-notice">
+  <strong>Academic Prototype Notice:</strong> This system is an academic prototype currently undergoing development, integration testing and performance evaluation. It is not intended for real-world clinical use.
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div>
+      <span class="card-title">Overall Mid-Semester Development Progress</span>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">Calculated from actual module completion status</p>
+    </div>
+    <strong style="font-size:22px; color:var(--primary);">{{ progress_pct }}%</strong>
+  </div>
+  <div class="progress-bar" style="height:12px;">
+    <div class="progress-fill" style="width: {{ progress_pct }}%;"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Module Completion Status</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Module</th><th>Status</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          {% for m in modules %}
+          <tr>
+            <td><strong>{{ m.name }}</strong></td>
+            <td>
+              {% if m.status == 'Completed' %}<span class="badge badge-green">Completed</span>
+              {% elif m.status == 'In Progress' %}<span class="badge badge-teal">In Progress</span>
+              {% elif m.status == 'Under Testing' %}<span class="badge badge-amber">Under Testing</span>
+              {% else %}<span class="badge badge-gray">Pending</span>{% endif %}
+            </td>
+            <td style="font-size:12px; color:var(--text-muted);">{{ m.notes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Test Case Execution Results</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Test Case</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for tc in test_cases %}
+          <tr>
+            <td><strong>{{ tc.id }}</strong></td>
+            <td>{{ tc.name }}</td>
+            <td>
+              {% if tc.status == 'Passed' %}<span class="badge badge-green">Passed</span>
+              {% elif tc.status == 'Under Testing' %}<span class="badge badge-amber">Under Testing</span>
+              {% else %}<span class="badge badge-gray">{{ tc.status }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

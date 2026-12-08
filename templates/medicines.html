@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Medicine Inventory{% endblock %}
+{% block page_title %}Medicine Inventory Management{% endblock %}
+
+{% block content %}
+<div class="prototype-notice">
+  <strong>Partially Developed Module:</strong> Medicine listing and low-stock monitoring are active. Automated restocking, purchase orders, and supplier management remain under development.
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">Total Medicines</div><div class="stat-value">{{ total_medicines }}</div><div class="stat-desc">Catalogued items</div></div>
+    <span class="badge badge-teal">Active</span>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Total Stock Units</div><div class="stat-value">{{ total_stock_units }}</div><div class="stat-desc">Available units</div></div>
+    <span class="badge badge-green">In Stock</span>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Low-Stock Alerts</div><div class="stat-value" style="color:var(--error);">{{ low_stock_count }}</div><div class="stat-desc">Below minimum level</div></div>
+    <span class="badge badge-red">Action Needed</span>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Expiring (&le;60 Days)</div><div class="stat-value" style="color:var(--warning);">{{ expiring_soon_count }}</div><div class="stat-desc">Check expiry dates</div></div>
+    <span class="badge badge-amber">Monitor</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Medicine Stock List</span>
+    <form method="get" action="{{ url_for('medicines') }}" style="display:flex; gap:8px;">
+      <input type="text" name="search" value="{{ search }}" class="form-control" placeholder="Search medicine or supplier..." />
+      <button type="submit" class="btn btn-secondary">Search</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Medicine Name</th>
+          <th>Stock Level</th>
+          <th>Min Level</th>
+          <th>Expiry Date</th>
+          <th>Supplier</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        {% set pct = ((m.available_quantity / (m.minimum_stock_level * 3)) * 100)|round|int %}
+        {% set pct_clamped = 100 if pct > 100 else pct %}
+        <tr>
+          <td><strong>{{ m.medicine_id }}</strong></td>
+          <td>{{ m.medicine_name }}</td>
+          <td style="min-width:150px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+              <strong>{{ m.available_quantity }} units</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:{{ pct_clamped }}%; background: {% if m.available_quantity < m.minimum_stock_level %}var(--error){% else %}var(--primary){% endif %};"></div>
+            </div>
+          </td>
+          <td>{{ m.minimum_stock_level }}</td>
+          <td>
+            {{ m.expiry_date }}
+            {% if m.expiry_date <= expiring_cutoff %}
+              <span class="badge badge-amber">Expiring Soon</span>
+            {% endif %}
+          </td>
+          <td>{{ m.supplier_name }}</td>
+          <td>
+            {% if m.available_quantity < m.minimum_stock_level %}
+              <span class="badge badge-red">Low Stock</span>
+            {% else %}
+              <span class="badge badge-green">Adequate</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

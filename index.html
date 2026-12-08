@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCare Smart | AI-Based Smart Healthcare Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0F766E; --primary-hover: #0D5E58; --secondary: #D1E7DD;
+      --bg: #F6F8F7; --card: #FFFFFF; --text: #1E293B; --text-muted: #64748B;
+      --border: #E2E8F0; --warning-bg: #FEF3C7; --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: 14px; }
+    a { text-decoration: none; }
+    .welcome-banner { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: var(--radius); padding: 22px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: var(--shadow); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .btn { display: inline-flex; align-items: center; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--bg); color: var(--text); border-color: var(--border); }
+    .badge { display: inline-flex; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-amber { background: var(--warning-bg); color: #92400E; }
+    .prototype-notice { background: var(--warning-bg); border: 1px solid #FDE68A; color: #92400E; padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 20px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 12px; background: var(--bg); color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div style="max-width: 1080px; margin: 0 auto; padding: 40px 20px;">
+    <header class="welcome-banner" style="margin-bottom: 28px;">
+      <div>
+        <span class="badge badge-amber" style="margin-bottom: 8px;">MTech Dissertation Prototype &bull; Mid-Semester Review</span>
+        <h1 style="font-size: 28px; font-weight: 700; color: var(--primary);">MediCare Smart</h1>
+        <p style="font-size: 15px; color: var(--text-muted); margin-top: 4px;">
+          AI-Based Smart Healthcare Management System &mdash; Smarter Healthcare, Simplified Management
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="http://127.0.0.1:5002" class="btn btn-primary">Open Local App (Port 5002)</a>
+        <a href="README.md" class="btn btn-secondary">View Documentation</a>
+      </div>
+    </header>
+
+    <div class="prototype-notice">
+      <strong>GitHub Pages Static Overview:</strong> This project is a full-stack Python/Flask + SQLite + scikit-learn web application. GitHub Pages hosts this static project overview; to run the interactive portal, follow the local setup instructions below.
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom: 8px;">Hospital Operations</h3>
+        <p style="color: var(--text-muted); font-size: 13px;">
+          Role-based portal for Administrators, Receptionists, and Doctors covering Patient Management, Doctor Directory, Appointment Scheduling (with duplicate slot prevention), and Bed Allocation.
+        </p>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom: 8px;">AI Workload Prediction</h3>
+        <p style="color: var(--text-muted); font-size: 13px;">
+          Experimental Linear Regression model (scikit-learn) trained on 90 days of synthetic appointment history with chronological train-test split, MAE/RMSE evaluation, and Chart.js visualizations.
+        </p>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom: 8px;">Technology Stack</h3>
+        <p style="color: var(--text-muted); font-size: 13px;">
+          HTML5, CSS3, Vanilla JavaScript, Chart.js, Python, Flask, SQLite, scikit-learn, Pandas, and NumPy.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Run Locally</span></div>
+        <pre style="background: var(--bg); padding: 14px; border-radius: 8px; font-size: 13px; overflow-x: auto;">python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python init_db.py
+python app.py</pre>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">
+          Then open <code>http://127.0.0.1:5002</code> in your browser.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Demonstration Accounts</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Role</th><th>Username</th><th>Password</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Administrator</td><td><code>admin</code></td><td><code>admin123</code></td></tr>
+              <tr><td>Receptionist</td><td><code>reception</code></td><td><code>recep123</code></td></tr>
+              <tr><td>Doctor</td><td><code>doctor</code></td><td><code>doc123</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

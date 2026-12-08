@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}AI Workload Prediction{% endblock %}
+{% block page_title %}AI-Assisted Appointment Workload Prediction{% endblock %}
+
+{% block content %}
+<div class="prototype-notice">
+  <strong>Experimental – Testing Phase:</strong> AI-generated workload estimates are currently undergoing testing and are intended for administrative planning only. The system does not diagnose diseases, recommend treatment, or make clinical decisions.
+</div>
+
+<div class="card" style="margin-bottom:20px; border-left:4px solid var(--primary);">
+  <div class="card-header">
+    <div>
+      <span class="card-title">Next-Day Appointment Forecast ({{ result.prediction_date }})</span>
+      <span class="badge badge-amber" style="margin-left:8px;">Experimental &ndash; Testing Phase</span>
+    </div>
+    <form method="post" action="{{ url_for('prediction') }}" style="display:flex; gap:8px; align-items:center;">
+      <label style="font-size:12px; font-weight:600;">Available Doctors:</label>
+      <input type="number" name="available_doctors" min="1" max="20" value="{{ result.available_doctors }}" class="form-control" style="width:80px;" />
+      <button type="submit" class="btn btn-primary">Generate Prediction</button>
+    </form>
+  </div>
+
+  <div class="stats-grid" style="margin-bottom:0;">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Predicted Appointments</div>
+        <div class="stat-value">{{ result.predicted_appointments }}</div>
+        <div class="stat-desc">Linear Regression forecast</div>
+      </div>
+      <span class="badge badge-teal">Next Day</span>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Estimated Workload</div>
+        <div class="stat-value">
+          {% if result.workload_level == 'Low' %}<span style="color:var(--success);">Low</span>
+          {% elif result.workload_level == 'Moderate' %}<span style="color:var(--warning);">Moderate</span>
+          {% else %}<span style="color:var(--error);">High</span>{% endif %}
+        </div>
+        <div class="stat-desc">Thresholds: &lt;22 Low, 22–32 Mod, &gt;32 High</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Model MAE (Test Set)</div>
+        <div class="stat-value">{{ result.mae }}</div>
+        <div class="stat-desc">Chronological split ({{ result.test_size }} days)</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Model RMSE (Test Set)</div>
+        <div class="stat-value">{{ result.rmse }}</div>
+        <div class="stat-desc">Trained on {{ result.train_size }} days</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Historical Appointment Trend (Last 30 Days)</span>
+    </div>
+    <canvas id="historyChart" height="150"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Actual vs Predicted (Chronological Test Split)</span>
+    </div>
+    <canvas id="actualVsPredChart" height="150"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById('historyChart'), {
+    type: 'line',
+    data: {
+      labels: {{ result.recent_dates | tojson }},
+      datasets: [{
+        label: 'Historical Appointments',
+        data: {{ result.recent_counts | tojson }},
+        borderColor: '#0F766E',
+        backgroundColor: 'rgba(15, 118, 110, 0.1)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: { responsive: true }
+  });
+
+  const testChart = {{ result.test_chart | tojson }};
+  new Chart(document.getElementById('actualVsPredChart'), {
+    type: 'line',
+    data: {
+      labels: testChart.map(x => x.date),
+      datasets: [
+        {
+          label: 'Actual',
+          data: testChart.map(x => x.actual),
+          borderColor: '#1E293B',
+          tension: 0.3
+        },
+        {
+          label: 'Predicted',
+          data: testChart.map(x => x.predicted),
+          borderColor: '#0F766E',
+          borderDash: [5, 5],
+          tension: 0.3
+        }
+      ]
+    },
+    options: { responsive: true }
+  });
+</script>
+{% endblock %}

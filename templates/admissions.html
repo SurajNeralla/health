@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Admissions & Discharges{% endblock %}
+{% block page_title %}Patient Admissions &amp; Discharges{% endblock %}
+
+{% block content %}
+<div class="prototype-notice">
+  <strong>Partially Developed Module:</strong> Basic admission and bed-release discharge workflows are functional. Advanced discharge summaries, billing clearance, and comprehensive clinical validation remain under development for the final phase.
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Active Admissions</div>
+      <div class="stat-value">{{ active_count }}</div>
+      <div class="stat-desc">Currently admitted</div>
+    </div>
+    <span class="badge badge-teal">Admitted</span>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Discharged Patients</div>
+      <div class="stat-value">{{ discharged_count }}</div>
+      <div class="stat-desc">Completed stays</div>
+    </div>
+    <span class="badge badge-green">Discharged</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Admission &amp; Discharge Records</span>
+    <button class="btn btn-primary" onclick="openModal('admitModal')">+ Admit Patient</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Admission ID</th>
+          <th>Patient</th>
+          <th>Bed / Ward</th>
+          <th>Assigned Doctor</th>
+          <th>Admission Date</th>
+          <th>Discharge Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in admissions %}
+        <tr>
+          <td><strong>{{ a.admission_id }}</strong></td>
+          <td>{{ a.patient_name }} ({{ a.patient_id }})</td>
+          <td>{{ a.bed_id }} &bull; {{ a.ward_name }}</td>
+          <td>{{ a.doctor_name }}</td>
+          <td>{{ a.admission_date }}</td>
+          <td>{{ a.discharge_date or '—' }}</td>
+          <td>
+            {% if a.admission_status == 'Admitted' %}
+              <span class="badge badge-amber">Admitted</span>
+            {% else %}
+              <span class="badge badge-green">Discharged</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.admission_status == 'Admitted' %}
+              <form method="post" action="{{ url_for('admissions') }}">
+                <input type="hidden" name="action" value="discharge" />
+                <input type="hidden" name="admission_id" value="{{ a.admission_id }}" />
+                <button type="submit" class="btn btn-secondary btn-sm">Discharge</button>
+              </form>
+            {% else %}
+              <span style="color:var(--text-muted); font-size:12px;">Completed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Admit Patient Modal -->
+<div class="modal-backdrop" id="admitModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Admit Patient</h3>
+      <button class="modal-close" onclick="closeModal('admitModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('admissions') }}">
+      <input type="hidden" name="action" value="admit" />
+      <div class="form-group">
+        <label>Patient *</label>
+        <select name="patient_id" class="form-control" required>
+          {% for p in patients_list %}
+            <option value="{{ p.patient_id }}">{{ p.name }} ({{ p.patient_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Available Bed *</label>
+        <select name="bed_id" class="form-control" required>
+          {% for b in available_beds %}
+            <option value="{{ b.bed_id }}">{{ b.bed_id }} — {{ b.ward_name }} ({{ b.bed_type }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Assigned Doctor *</label>
+        <select name="doctor_id" class="form-control" required>
+          {% for d in doctors_list %}
+            <option value="{{ d.doctor_id }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('admitModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Admission</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

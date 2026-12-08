@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Bed Management{% endblock %}
+{% block page_title %}Hospital Bed Management{% endblock %}
+
+{% block content %}
+{% for ward_name, ward_data in wards.items() %}
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-header">
+    <div>
+      <span class="card-title">{{ ward_name }}</span>
+      <span class="badge badge-teal" style="margin-left:8px;">{{ ward_data.occupied }} / {{ ward_data.total }} Occupied ({{ ward_data.occupancy_pct }}%)</span>
+    </div>
+    <div style="width:160px;">
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: {{ ward_data.occupancy_pct }}%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bed-grid">
+    {% for b in ward_data.beds %}
+    <div class="bed-card {% if b.availability_status == 'Occupied' %}occupied{% endif %}">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong>{{ b.bed_id }}</strong>
+        {% if b.availability_status == 'Available' %}
+          <span class="badge badge-green">Available</span>
+        {% else %}
+          <span class="badge badge-red">Occupied</span>
+        {% endif %}
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        <div>Type: {{ b.bed_type }}</div>
+        {% if b.assigned_patient_id %}
+          <div style="color:var(--text); margin-top:4px;"><strong>Patient:</strong> {{ b.patient_name }} ({{ b.assigned_patient_id }})</div>
+        {% else %}
+          <div style="margin-top:4px;">Ready for allocation</div>
+        {% endif %}
+      </div>
+
+      {% if b.availability_status == 'Available' %}
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;"
+          onclick="openAllocate('{{ b.bed_id }}', '{{ b.ward_name }}')">Allocate Bed</button>
+      {% else %}
+        <form method="post" action="{{ url_for('beds') }}">
+          <input type="hidden" name="action" value="release" />
+          <input type="hidden" name="bed_id" value="{{ b.bed_id }}" />
+          <button type="submit" class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;">Release Bed</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+<!-- Allocate Bed Modal -->
+<div class="modal-backdrop" id="allocateBedModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title" id="allocTitle">Allocate Bed</h3>
+      <button class="modal-close" onclick="closeModal('allocateBedModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('beds') }}">
+      <input type="hidden" name="action" value="allocate" />
+      <input type="hidden" name="bed_id" id="allocBedId" />
+      <div class="form-group">
+        <label>Select Registered Patient *</label>
+        <select name="patient_id" class="form-control" required>
+          <option value="">Choose patient...</option>
+          {% for p in patients_list %}
+            <option value="{{ p.patient_id }}">{{ p.name }} ({{ p.patient_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('allocateBedModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Allocation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openAllocate(bedId, wardName) {
+    document.getElementById('allocBedId').value = bedId;
+    document.getElementById('allocTitle').textContent = 'Allocate ' + bedId + ' (' + wardName + ')';
+    openModal('allocateBedModal');
+  }
+</script>
+{% endblock %}

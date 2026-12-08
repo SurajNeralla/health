@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Doctors{% endblock %}
+{% block page_title %}Doctor Management{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-header">
+    <div>
+      <span class="card-title">Medical Staff Directory</span>
+      <span class="badge badge-teal" style="margin-left: 8px;">{{ doctors|length }} doctors</span>
+    </div>
+    {% if session.get('role') == 'Administrator' %}
+      <button class="btn btn-primary" onclick="openModal('addDoctorModal')">+ Add Doctor</button>
+    {% endif %}
+  </div>
+
+  <form method="get" action="{{ url_for('doctors') }}" style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <input type="text" name="search" value="{{ search }}" class="form-control" style="max-width: 260px;" placeholder="Search doctor or specialization..." />
+    <select name="department" class="form-control" style="max-width: 200px;">
+      <option value="">All Departments</option>
+      <option value="General Medicine" {% if dept_filter == 'General Medicine' %}selected{% endif %}>General Medicine</option>
+      <option value="Cardiology" {% if dept_filter == 'Cardiology' %}selected{% endif %}>Cardiology</option>
+      <option value="Dermatology" {% if dept_filter == 'Dermatology' %}selected{% endif %}>Dermatology</option>
+      <option value="Orthopedics" {% if dept_filter == 'Orthopedics' %}selected{% endif %}>Orthopedics</option>
+      <option value="Pediatrics" {% if dept_filter == 'Pediatrics' %}selected{% endif %}>Pediatrics</option>
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or dept_filter %}
+      <a href="{{ url_for('doctors') }}" class="btn btn-secondary">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Doctor Profile Cards -->
+<div class="grid-3">
+  {% for d in doctors %}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="user-avatar" style="width:44px; height:44px;">{{ d.name.replace('Dr. ', '')[:2]|upper }}</div>
+        <div>
+          <div style="font-weight:700; font-size:15px;">{{ d.name }}</div>
+          <div style="font-size:12px; color:var(--text-muted);">{{ d.specialization }} &bull; {{ d.department }}</div>
+        </div>
+      </div>
+      {% if d.availability_status == 'Available' %}
+        <span class="badge badge-green">Available</span>
+      {% elif d.availability_status == 'Busy' %}
+        <span class="badge badge-amber">Busy</span>
+      {% else %}
+        <span class="badge badge-red">On Leave</span>
+      {% endif %}
+    </div>
+
+    <div style="font-size:12px; color:var(--text-muted); display:grid; gap:6px; margin-bottom:14px;">
+      <div><strong>ID:</strong> {{ d.doctor_id }}</div>
+      <div><strong>Days:</strong> {{ d.available_days }}</div>
+      <div><strong>Timings:</strong> {{ d.available_time_slots }}</div>
+      <div><strong>Contact:</strong> {{ d.contact_info }}</div>
+      <div><strong>Scheduled Appointments:</strong> <span class="badge badge-teal">{{ d.assigned_count }}</span></div>
+    </div>
+
+    {% if session.get('role') == 'Administrator' %}
+    <button type="button" class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;"
+      onclick="editDoctor('{{ d.doctor_id }}', '{{ d.name|e }}', '{{ d.specialization|e }}', '{{ d.department|e }}', '{{ d.contact_info|e }}', '{{ d.available_days|e }}', '{{ d.available_time_slots|e }}', '{{ d.availability_status }}')">
+      Edit Profile
+    </button>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Add Doctor Modal -->
+<div class="modal-backdrop" id="addDoctorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Add New Doctor</h3>
+      <button class="modal-close" onclick="closeModal('addDoctorModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('doctors') }}">
+      <input type="hidden" name="action" value="add" />
+      <div class="form-group"><label>Doctor Name *</label><input type="text" name="name" class="form-control" required /></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Specialization *</label><input type="text" name="specialization" class="form-control" required /></div>
+        <div class="form-group">
+          <label>Department *</label>
+          <select name="department" class="form-control" required>
+            <option>General Medicine</option><option>Cardiology</option><option>Dermatology</option><option>Orthopedics</option><option>Pediatrics</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Contact Info *</label><input type="text" name="contact_info" class="form-control" required /></div>
+      <div class="form-group"><label>Available Days *</label><input type="text" name="available_days" class="form-control" placeholder="Mon, Wed, Fri" required /></div>
+      <div class="form-group"><label>Available Time Slots *</label><input type="text" name="available_time_slots" class="form-control" placeholder="09:00 AM - 02:00 PM" required /></div>
+      <div class="form-group">
+        <label>Status</label>
+        <select name="availability_status" class="form-control">
+          <option>Available</option><option>Busy</option><option>On Leave</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addDoctorModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Doctor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Doctor Modal -->
+<div class="modal-backdrop" id="editDoctorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title">Edit Doctor Profile</h3>
+      <button class="modal-close" onclick="closeModal('editDoctorModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('doctors') }}">
+      <input type="hidden" name="action" value="edit" />
+      <input type="hidden" name="doctor_id" id="editDocId" />
+      <div class="form-group"><label>Doctor Name *</label><input type="text" name="name" id="editDocName" class="form-control" required /></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Specialization *</label><input type="text" name="specialization" id="editDocSpec" class="form-control" required /></div>
+        <div class="form-group"><label>Department *</label><input type="text" name="department" id="editDocDept" class="form-control" required /></div>
+      </div>
+      <div class="form-group"><label>Contact Info *</label><input type="text" name="contact_info" id="editDocContact" class="form-control" required /></div>
+      <div class="form-group"><label>Available Days *</label><input type="text" name="available_days" id="editDocDays" class="form-control" required /></div>
+      <div class="form-group"><label>Available Time Slots *</label><input type="text" name="available_time_slots" id="editDocSlots" class="form-control" required /></div>
+      <div class="form-group">
+        <label>Status</label>
+        <select name="availability_status" id="editDocStatus" class="form-control">
+          <option>Available</option><option>Busy</option><option>On Leave</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editDoctorModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function editDoctor(id, name, spec, dept, contact, days, slots, status) {
+    document.getElementById('editDocId').value = id;
+    document.getElementById('editDocName').value = name;
+    document.getElementById('editDocSpec').value = spec;
+    document.getElementById('editDocDept').value = dept;
+    document.getElementById('editDocContact').value = contact;
+    document.getElementById('editDocDays').value = days;
+    document.getElementById('editDocSlots').value = slots;
+    document.getElementById('editDocStatus').value = status;
+    openModal('editDoctorModal');
+  }
+</script>
+{% endblock %}
