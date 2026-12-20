@@ -6,12 +6,16 @@ and generates 90 days of synthetic appointment history (CSV + SQLite).
 import csv
 import os
 import random
+import tempfile
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
 
-from database import BASE_DIR, create_tables, get_db_connection
+from database import BASE_DIR, IS_VERCEL, create_tables, get_db_connection
 
-DATA_DIR = os.path.join(BASE_DIR, "data")
+if IS_VERCEL or not os.access(BASE_DIR, os.W_OK):
+    DATA_DIR = tempfile.gettempdir()
+else:
+    DATA_DIR = os.path.join(BASE_DIR, "data")
 CSV_PATH = os.path.join(DATA_DIR, "appointment_history.csv")
 
 

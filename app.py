@@ -2,6 +2,7 @@
 MediCare Smart - AI-Based Smart Healthcare Management System
 Main Flask Application (Mid-Semester Academic Prototype).
 """
+import os
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import (
@@ -15,11 +16,35 @@ from flask import (
 )
 from werkzeug.security import check_password_hash
 
-from database import get_db_connection
+from database import DB_PATH, get_db_connection
 from model import train_and_predict
 
 app = Flask(__name__)
-app.secret_key = "medicare-smart-academic-prototype-secret-key"
+app.secret_key = os.environ.get("SECRET_KEY", "medicare-smart-academic-prototype-secret-key")
+
+_db_initialized = False
+
+
+@app.before_request
+def ensure_db_ready():
+    """Ensure SQLite tables and seed data exist (important for serverless/ephemeral hosts)."""
+    global _db_initialized
+    if _db_initialized and os.path.exists(DB_PATH):
+        return
+    needs_seed = not os.path.exists(DB_PATH)
+    if not needs_seed:
+        conn = get_db_connection()
+        try:
+            has_users = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='users'"
+            ).fetchone()
+            needs_seed = has_users is None
+        finally:
+            conn.close()
+    if needs_seed:
+        from init_db import seed_database
+        seed_database()
+    _db_initialized = True
 
 
 # ---------------------------------------------------------------------------

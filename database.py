@@ -4,9 +4,14 @@ Database connection and schema helper for MediCare Smart
 """
 import os
 import sqlite3
+import tempfile
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_DIR = os.path.join(BASE_DIR, "database")
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+if IS_VERCEL or not os.access(BASE_DIR, os.W_OK):
+    DB_DIR = tempfile.gettempdir()
+else:
+    DB_DIR = os.path.join(BASE_DIR, "database")
 DB_PATH = os.path.join(DB_DIR, "healthcare.db")
 
 
